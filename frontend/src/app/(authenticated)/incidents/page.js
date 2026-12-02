@@ -1,7 +1,7 @@
 "use client";
 
 import { useOrganization } from "../../context/OrganizationContext";
-import { useEffect, useState } from "react";
+import { useRef, useEffect, useState } from "react";
 import {
   Activity,
   ShieldCheck,
@@ -32,6 +32,25 @@ export default function Home() {
   const [currentPage, setCurrentPage] = useState(1);
   const [incidentSearch, setIncidentSearch] = useState("");
   const incidentsPerPage = 6;
+
+  const notificationRef = useRef(null);
+
+  useEffect(() => {
+    const handleOutsideClick = (event) => {
+      if (
+        notificationRef.current &&
+        !notificationRef.current.contains(event.target)
+      ) {
+        setShowNotifications(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleOutsideClick);
+
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+    };
+  }, []);
 
   useEffect(() => {
     const storedUser = localStorage.getItem("user");
@@ -674,7 +693,7 @@ export default function Home() {
 
       </style>
 
-      <div className="mx-auto max-w-[1350px] px-3 py-8 sm:px-5 lg:px-8">
+      <div className="mx-auto max-w-[1500px] px-3 py-8 sm:px-5 lg:px-8">
 
         {/* HEADER */}
         <header className="relative mb-9 overflow-visible rounded-[28px] border border-[#4B1B27] bg-[#4B1B27] px-6 py-8 text-white shadow-[0_20px_55px_rgba(75,27,39,0.16)] sm:px-9 sm:py-10">
@@ -712,30 +731,31 @@ export default function Home() {
               </p>
             </div>
 
-            {/* RIGHT CONTENT: NOTIFICATIONS + CREATE INCIDENT */}
+
             <div className="relative flex flex-wrap items-center gap-3">
 
               {/* NOTIFICATION BUTTON */}
-              <button
-                type="button"
-                onClick={() => setShowNotifications(!showNotifications)}
-                aria-label="Notifications"
-                aria-expanded={showNotifications}
-                className="relative flex h-11 w-11 items-center justify-center rounded-xl border border-[white]/15 bg-[white]/[0.07] text-[white]/80 transition hover:border-[#FF6B1A]/50 hover:bg-[#FF6B1A]/10 hover:text-[#FF8A48]"
-              >
-                <Bell size={18} />
+              <div ref={notificationRef}>
+                <button
+                  type="button"
+                  onClick={() => setShowNotifications(!showNotifications)}
+                  aria-label="Notifications"
+                  aria-expanded={showNotifications}
+                  className="relative flex h-11 w-11 items-center justify-center rounded-xl border border-[white]/15 bg-[white]/[0.07] text-[white]/80 transition hover:border-[#FF6B1A]/50 hover:bg-[#FF6B1A]/10 hover:text-[#FF8A48]"
+                >
+                  <Bell size={18} />
 
-                {notifications.filter((n) => !n.is_read).length > 0 && (
-                  <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#FF6B1A] px-1 text-[9px] font-bold text-[white] ring-2 ring-[#4B1B27]">
-                    {notifications.filter((n) => !n.is_read).length}
-                  </span>
-                )}
-              </button>
+                  {notifications.filter((n) => !n.is_read).length > 0 && (
+                    <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#FF6B1A] px-1 text-[9px] font-bold text-[white] ring-2 ring-[#4B1B27]">
+                      {notifications.filter((n) => !n.is_read).length}
+                    </span>
+                  )}
+                </button>
 
+              </div>
               {/* NOTIFICATIONS DROPDOWN */}
               {showNotifications && (
-                <div className="absolute right-0 top-full z-50 mt-3 w-[min(360px,calc(100vw-40px))] overflow-hidden rounded-xl border border-[#4B1B27]/15 bg-[#F5F3EB] text-[#35151F] shadow-2xl shadow-[black]/20">
-
+                <div className="absolute right-0 top-full z-50 mt-3 max-sm:left-[168px] max-sm:right-auto max-sm:-translate-x-1/2 w-[min(360px,calc(100vw-40px))] overflow-hidden rounded-xl border border-[#4B1B27]/15 bg-[#F5F3EB] text-[#35151F] shadow-2xl shadow-[black]/20">
                   <div className="flex items-center justify-between border-b border-[#4B1B27]/10 px-4 py-4">
                     <div>
                       <p className="text-sm font-semibold text-[#35151F]">

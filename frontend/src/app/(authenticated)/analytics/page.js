@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { ResponsiveLine } from "@nivo/line";
 import { ResponsiveBar } from "@nivo/bar";
@@ -85,6 +86,9 @@ const chartTheme = {
         },
     },
 };
+
+
+
 
 function Icon({ name, size = 18 }) {
     const common = {
@@ -267,6 +271,41 @@ export default function AnalyticsPage() {
     const [organizationComparison, setOrganizationComparison] = useState([]);
     const [organizationSort, setOrganizationSort] = useState("total");
     const [isSortMenuOpen, setIsSortMenuOpen] = useState(false);
+
+    const sortButtonRef = useRef(null);
+
+    const [sortMenuPosition, setSortMenuPosition] = useState({
+        top: 0,
+        left: 0,
+    });
+
+    useEffect(() => {
+        if (!isSortMenuOpen) return;
+
+        const updatePosition = () => {
+            if (!sortButtonRef.current) return;
+
+            const rect = sortButtonRef.current.getBoundingClientRect();
+
+            setSortMenuPosition({
+                top: rect.bottom + 12,
+                left: Math.max(
+                    8,
+                    Math.min(rect.right - 256, window.innerWidth - 264)
+                ),
+            });
+        };
+
+        updatePosition();
+
+        window.addEventListener("resize", updatePosition);
+        window.addEventListener("scroll", updatePosition, true);
+
+        return () => {
+            window.removeEventListener("resize", updatePosition);
+            window.removeEventListener("scroll", updatePosition, true);
+        };
+    }, [isSortMenuOpen]);
 
     const sortedOrganizationComparison = [...organizationComparison].sort((a, b) => {
         if (organizationSort === "active") {
@@ -648,7 +687,7 @@ export default function AnalyticsPage() {
                 )}
 
                 {/* KPI METRICS */}
-                <section className="mb-10">
+                {/* <section className="mb-10">
                     <div className="mb-4 flex items-center justify-between">
                         <div>
                             <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#FF6B1A]">
@@ -706,7 +745,7 @@ export default function AnalyticsPage() {
                             </div>
                         ))}
                     </div>
-                </section>
+                </section> */}
 
                 {/* ORGANIZATION COMPARISON */}
                 {userRole === "platform_admin" && (
@@ -738,7 +777,7 @@ export default function AnalyticsPage() {
                                     </p>
                                 </div>
 
-                                <div className="flex flex-wrap items-center gap-3">
+                                <div className="relative z-[9999] flex flex-wrap items-center gap-3 overflow-visible">
                                     <div className="flex items-center gap-2 rounded-lg border border-emerald-300/20 bg-emerald-400/10 px-3 py-2">
                                         <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
                                         <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-200">
@@ -746,8 +785,9 @@ export default function AnalyticsPage() {
                                         </span>
                                     </div>
 
-                                    <div className="relative">
+                                    <div className="relative z-[9999]">
                                         <button
+                                            ref={sortButtonRef}
                                             type="button"
                                             onClick={() => setIsSortMenuOpen((prev) => !prev)}
                                             className="group flex items-center gap-3 rounded-xl border border-white/15 bg-white/[0.07] px-4 py-2.5 text-left transition-all duration-300 hover:border-[#FF6B1A]/50 hover:bg-white/10"
@@ -777,76 +817,94 @@ export default function AnalyticsPage() {
                                             />
                                         </button>
 
-                                        {isSortMenuOpen && (
-                                            <div className="absolute right-0 top-full z-30 mt-3 w-64 overflow-hidden rounded-2xl border border-[#4B1B27]/10 bg-[#FFFEFA] p-2 shadow-2xl shadow-[#4B1B27]/20">
-                                                <p className="px-3 pb-2 pt-2 text-[9px] font-bold uppercase tracking-[0.18em] text-[#938785]">
-                                                    Ranking preference
-                                                </p>
+                                        {isSortMenuOpen &&
+                                            typeof document !== "undefined" &&
+                                            createPortal(
+                                                <div
+                                                    style={{
+                                                        position: "fixed",
+                                                        top: sortMenuPosition.top,
+                                                        left: sortMenuPosition.left,
+                                                        zIndex: 999999,
+                                                    }}
+                                                    className="w-64 overflow-hidden rounded-2xl border border-[#4B1B27]/10 bg-[#FFFEFA] p-2 shadow-2xl shadow-[#4B1B27]/20"
+                                                >
+                                                    <p className="px-3 pb-2 pt-2 text-[9px] font-bold uppercase tracking-[0.18em] text-[#938785]">
+                                                        Ranking preference
+                                                    </p>
 
-                                                {[
-                                                    {
-                                                        value: "total",
-                                                        label: "Highest incidents",
-                                                        description: "Rank by total incident volume",
-                                                        icon: BarChart3,
-                                                    },
-                                                    {
-                                                        value: "active",
-                                                        label: "Most active",
-                                                        description: "Rank by unresolved workload",
-                                                        icon: Activity,
-                                                    },
-                                                    {
-                                                        value: "resolution",
-                                                        label: "Best resolution rate",
-                                                        description: "Rank by resolved percentage",
-                                                        icon: Target,
-                                                    },
-                                                ].map((option) => {
-                                                    const OptionIcon = option.icon;
-                                                    const isSelected = organizationSort === option.value;
+                                                    {[
+                                                        {
+                                                            value: "total",
+                                                            label: "Highest incidents",
+                                                            description: "Rank by total incident volume",
+                                                            icon: BarChart3,
+                                                        },
+                                                        {
+                                                            value: "active",
+                                                            label: "Most active",
+                                                            description: "Rank by unresolved workload",
+                                                            icon: Activity,
+                                                        },
+                                                        {
+                                                            value: "resolution",
+                                                            label: "Best resolution rate",
+                                                            description: "Rank by resolved percentage",
+                                                            icon: Target,
+                                                        },
+                                                    ].map((option) => {
+                                                        const OptionIcon = option.icon;
+                                                        const isSelected = organizationSort === option.value;
 
-                                                    return (
-                                                        <button
-                                                            key={option.value}
-                                                            type="button"
-                                                            onClick={() => {
-                                                                setOrganizationSort(option.value);
-                                                                setIsSortMenuOpen(false);
-                                                            }}
-                                                            className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition-all duration-200 ${isSelected
-                                                                ? "bg-[#FF6B1A]/[0.08] ring-1 ring-inset ring-[#FF6B1A]/20"
-                                                                : "hover:bg-[#E9E9DF]"
-                                                                }`}
-                                                        >
-                                                            <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${isSelected
-                                                                ? "bg-[#FF6B1A]/10 text-[#C65320]"
-                                                                : "bg-[#E9E9DF] text-[#756B69]"
-                                                                }`}>
-                                                                <OptionIcon size={16} />
-                                                            </div>
+                                                        return (
+                                                            <button
+                                                                key={option.value}
+                                                                type="button"
+                                                                onClick={() => {
+                                                                    setOrganizationSort(option.value);
+                                                                    setIsSortMenuOpen(false);
+                                                                }}
+                                                                className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition-all duration-200 ${isSelected
+                                                                    ? "bg-[#FF6B1A]/[0.08] ring-1 ring-inset ring-[#FF6B1A]/20"
+                                                                    : "hover:bg-[#E9E9DF]"
+                                                                    }`}
+                                                            >
+                                                                <div
+                                                                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${isSelected
+                                                                        ? "bg-[#FF6B1A]/10 text-[#C65320]"
+                                                                        : "bg-[#E9E9DF] text-[#756B69]"
+                                                                        }`}
+                                                                >
+                                                                    <OptionIcon size={16} />
+                                                                </div>
 
-                                                            <div className="min-w-0 flex-1">
-                                                                <p className={`text-xs font-bold ${isSelected
-                                                                    ? "text-[#A94B20]"
-                                                                    : "text-[#4B1B27]"
-                                                                    }`}>
-                                                                    {option.label}
-                                                                </p>
+                                                                <div className="min-w-0 flex-1">
+                                                                    <p
+                                                                        className={`text-xs font-bold ${isSelected
+                                                                            ? "text-[#A94B20]"
+                                                                            : "text-[#4B1B27]"
+                                                                            }`}
+                                                                    >
+                                                                        {option.label}
+                                                                    </p>
 
-                                                                <p className="mt-1 text-[10px] text-[#938785]">
-                                                                    {option.description}
-                                                                </p>
-                                                            </div>
+                                                                    <p className="mt-1 text-[10px] text-[#938785]">
+                                                                        {option.description}
+                                                                    </p>
+                                                                </div>
 
-                                                            {isSelected && (
-                                                                <Check size={15} className="shrink-0 text-[#FF6B1A]" />
-                                                            )}
-                                                        </button>
-                                                    );
-                                                })}
-                                            </div>
-                                        )}
+                                                                {isSelected && (
+                                                                    <Check
+                                                                        size={15}
+                                                                        className="shrink-0 text-[#FF6B1A]"
+                                                                    />
+                                                                )}
+                                                            </button>
+                                                        );
+                                                    })}
+                                                </div>,
+                                                document.body
+                                            )}
                                     </div>
                                 </div>
                             </div>
